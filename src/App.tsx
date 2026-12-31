@@ -112,6 +112,8 @@ export default function App() {
 
   // Cloud backup: when Main Gmail is set, sync labels and restore missing ones.
   const backupTimer = useRef<number | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+  useEffect(() => { const f=()=>setSyncTick(v=>v+1); const iv=window.setInterval(f,30000); window.addEventListener('focus',f); return ()=>{window.clearInterval(iv);window.removeEventListener('focus',f);}; }, []);
   useEffect(() => {
     const gmail = googleUser?.email || '';
     if (!gmail.includes('@')) return;
@@ -127,19 +129,19 @@ export default function App() {
         loadCustomServices(),
       );
       if (!res) return;
-      (res.customs || []).forEach((c: any) => { if (c && c.id && c.name && c.url) saveCustomService(c); });
+      (res.customs || []).forEach((c: any) => { if (c && c.name && c.url) saveCustomService({id: c.id || String(c.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'), name: c.name, url: c.url, letter: c.letter || c.initial || String(c.name).slice(0,1)}); });
       const deletedSet = new Set([...(res.deleted || []), ...deleted]);
       setAccounts((prev) => {
         const ids = new Set(prev.map((a) => a.id));
         const restored: AiAccount[] = (res.accounts || [])
           .filter((a) => a.id && a.name && a.service && !ids.has(a.id) && !deletedSet.has(a.id) && !String(a.id).startsWith('demo-'))
-          .map((a) => ({id: a.id, service: a.service, name: a.name, emailLabel: a.email || undefined, createdAt: new Date().toISOString(), isDemo: false}));
+          .map((a) => ({id: a.id, service: ({muse:'muse',claude:'claude',chatgpt:'chatgpt',gemini:'gemini'} as Record<string,string>)[String(a.service).toLowerCase()] || a.service, name: a.name, emailLabel: a.email || undefined, createdAt: new Date().toISOString(), isDemo: false}));
         const kept = prev.filter((a) => !deletedSet.has(a.id));
         return restored.length || kept.length !== prev.length ? [...kept, ...restored] : prev;
       });
       setCustomVersion((v) => v + 1);
     }, 800);
-  }, [accounts, googleUser?.email]);
+  }, [accounts, googleUser?.email, syncTick]);
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);

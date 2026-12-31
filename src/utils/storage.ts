@@ -61,7 +61,7 @@ export function loadAccounts(): AiAccount[] | null {
       .filter((item) => isValidServiceId(item.service) && typeof item.name === 'string' && item.name.trim().length > 0)
       .map((item) => ({
         id: typeof item.id === 'string' && item.id.trim() ? item.id : crypto.randomUUID(),
-        service: item.service as ServiceId,
+        service: (({muse:'muse',claude:'claude',chatgpt:'chatgpt',gemini:'gemini'} as Record<string,string>)[String(item.service).toLowerCase()] || item.service) as ServiceId,
         name: String(item.name).trim(),
         emailLabel: typeof item.emailLabel === 'string' && item.emailLabel.trim() ? item.emailLabel.trim() : undefined,
         note: typeof item.note === 'string' && item.note.trim() ? item.note.trim() : undefined,

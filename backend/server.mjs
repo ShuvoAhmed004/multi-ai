@@ -96,7 +96,8 @@ http.createServer((req, res) => {
         const deleted=new Set([...(old.deleted||[]),...(b.deleted||[])].map(String));
         const merged=new Map();
         for(const a of old.accounts||[]) merged.set(String(a.id),a);
-        for(const a of b.accounts||[]) merged.set(String(a.id),{id:String(a.id).slice(0,64),name:String(a.name||"").slice(0,80),email:String(a.email||"").slice(0,120),service:String(a.service||"").slice(0,60),slot:Number(a.slot||0)});
+        const canon={muse:"Muse",claude:"Claude",chatgpt:"ChatGPT",gemini:"Gemini"};
+        for(const a of b.accounts||[]) merged.set(String(a.id),{id:String(a.id).slice(0,64),name:String(a.name||"").slice(0,80),email:String(a.email||"").slice(0,120),service:canon[String(a.service||"").toLowerCase()]||String(a.service||"").slice(0,60),slot:Number(a.slot||0)});
         const accounts=[...merged.values()].filter(a=>!deleted.has(String(a.id))).slice(0,200);
         const customs=(b.customs&&b.customs.length)?b.customs:(old.customs||[]);
         db.backups[gmail]={accounts,deleted:[...deleted].slice(-500),customs,updated:Date.now()};
