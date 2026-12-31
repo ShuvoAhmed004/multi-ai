@@ -21,14 +21,14 @@ export async function pingAnalytics(counts: Record<string, number>, totalAccount
     return d as { blocked: boolean; freePremium: boolean };
   } catch { return null; }
 }
-export async function fetchAdminStats(ownerGmail: string) {
-  const r = await fetch(ANALYTICS_BASE + "/api/multiai/admin", { headers: { "x-owner-email": ownerGmail.toLowerCase() } });
+export async function fetchAdminStats(ownerGmail: string, idToken = "") {
+  const r = await fetch(ANALYTICS_BASE + "/api/multiai/admin", { headers: { "x-owner-email": ownerGmail.toLowerCase(), ...(idToken ? {authorization: "Bearer " + idToken} : {}) } });
   if (!r.ok) throw new Error("owner only / backend not live");
   return r.json();
 }
-export async function adminAction(ownerGmail: string, installId: string, action: string) {
+export async function adminAction(ownerGmail: string, installId: string, action: string, idToken = "") {
   const r = await fetch(ANALYTICS_BASE + "/api/multiai/admin/action", {
-    method: "POST", headers: { "Content-Type": "application/json", "x-owner-email": ownerGmail.toLowerCase() },
+    method: "POST", headers: { "Content-Type": "application/json", "x-owner-email": ownerGmail.toLowerCase(), ...(idToken ? {authorization: "Bearer " + idToken} : {}) },
     body: JSON.stringify({ installId, action }),
   });
   return r.ok;
@@ -38,6 +38,7 @@ export async function adminAction(ownerGmail: string, installId: string, action:
 export interface BackupAccount { id: string; name: string; email: string; service: string; slot: number; }
 export async function syncBackup(
   gmail: string,
+  idToken: string,
   accounts: BackupAccount[],
   deleted: string[],
   customs: unknown[],
@@ -45,7 +46,7 @@ export async function syncBackup(
   try {
     const r = await fetch(ANALYTICS_BASE + "/api/multiai/backup", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gmail: gmail.toLowerCase(), accounts, deleted, customs }),
+      body: JSON.stringify({ gmail: gmail.toLowerCase(), idToken, accounts, deleted, customs }),
     });
     if (!r.ok) return null;
     return await r.json();

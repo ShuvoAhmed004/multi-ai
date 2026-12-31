@@ -17,6 +17,15 @@ const json = (res, code, obj) => {
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
   res.end(JSON.stringify(obj));
 };
+async function verifyGoogleToken(token, email) {
+  // Firebase ID token check via Google tokeninfo: aud must be our project, email must match.
+  try {
+    const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(token));
+    if (!r.ok) return false;
+    const d = await r.json();
+    return d.aud === "voxclone-21db2" && String(d.email || "").toLowerCase() === email && String(d.email_verified) === "true";
+  } catch { return false; }
+}
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") return json(res, 204, {});
@@ -76,10 +85,12 @@ http.createServer((req, res) => {
   }
   if (req.method === "POST" && url.pathname === "/api/multiai/backup") {
     let body=""; req.on("data",c=>body+=c);
-    req.on("end",()=>{
+    req.on("end",async()=>{
       try{
         const b=JSON.parse(body); const gmail=String(b.gmail||"").toLowerCase().slice(0,120);
         if(!gmail.includes("@")) return json(res,400,{error:"gmail required"});
+        if (b.idToken && !(await verifyGoogleToken(String(b.idToken), gmail)))
+          return json(res,401,{error:"google token verify failed"});
         db.backups=db.backups||{};
         const old=db.backups[gmail]||{accounts:[],deleted:[],customs:[]};
         const deleted=new Set([...(old.deleted||[]),...(b.deleted||[])].map(String));

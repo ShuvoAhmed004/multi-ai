@@ -20,7 +20,9 @@ import {
   sanitizeUrl,
 } from './utils/storage';
 import {HomeView} from './views/HomeView';
-import {isOwner, mainGmail, pingAnalytics, syncBackup} from './utils/analytics';
+import {isOwner, pingAnalytics, syncBackup} from './utils/analytics';
+import {watchGoogleUser, googleIdToken, type GoogleUser} from './utils/googleAuth';
+import {GoogleLoginCard} from './components/GoogleLoginCard';
 import {SearchTabView} from './views/SearchTabView';
 import {ServiceDetailView} from './views/ServiceDetailView';
 import {SettingsTabView} from './views/SettingsTabView';
@@ -92,12 +94,14 @@ export default function App() {
     }
   }, [accounts, activeAccountId]);
 
-  const [blocked, setBlocked] = useState(localStorage.getItem('multiai_blocked')==='1' && !isOwner(mainGmail()));
+  const [googleUser, setGoogleUser] = useState<GoogleUser | null>(null);
+  useEffect(() => watchGoogleUser(setGoogleUser), []);
+  const [blocked, setBlocked] = useState(localStorage.getItem('multiai_blocked')==='1');
   useEffect(() => {
     const counts: Record<string, number> = {};
     accounts.forEach(a=>{counts[a.service]=(counts[a.service]||0)+1;});
-    pingAnalytics(counts, accounts.length).then(d=>{ if(d) setBlocked(!!d.blocked && !isOwner(mainGmail())); });
-  }, [accounts.length]);
+    pingAnalytics(counts, accounts.length).then(d=>{ if(d) setBlocked(!!d.blocked && !isOwner(googleUser?.email)); });
+  }, [accounts.length, googleUser?.email]);
   useEffect(() => {
     saveAccounts(accounts);
   }, [accounts]);
@@ -109,7 +113,7 @@ export default function App() {
   // Cloud backup: when Main Gmail is set, sync labels and restore missing ones.
   const backupTimer = useRef<number | null>(null);
   useEffect(() => {
-    const gmail = mainGmail();
+    const gmail = googleUser?.email || '';
     if (!gmail.includes('@')) return;
     if (backupTimer.current) window.clearTimeout(backupTimer.current);
     backupTimer.current = window.setTimeout(async () => {
@@ -117,6 +121,7 @@ export default function App() {
       try { deleted = JSON.parse(localStorage.getItem('multiai_deleted_ids') || '[]'); } catch {}
       const res = await syncBackup(
         gmail,
+        await googleIdToken(),
         accounts.map((a, i) => ({id: a.id, name: a.name, email: a.emailLabel || '', service: a.service, slot: i})),
         deleted,
         loadCustomServices(),
@@ -134,7 +139,7 @@ export default function App() {
       });
       setCustomVersion((v) => v + 1);
     }, 800);
-  }, [accounts]);
+  }, [accounts, googleUser?.email]);
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);
@@ -390,6 +395,8 @@ export default function App() {
               onEditAccount={handleOpenEditModal}
               onDeleteAccount={(acc) => setConfirmState({type: 'delete', account: acc})}
               onAddCustomService={() => setCustomOpen(true)}
+              googleUser={googleUser}
+              onToast={showToast}
             />
           ) : activeTab === 'services' ? (
             <ServicesTabView
@@ -421,6 +428,8 @@ export default function App() {
               onExportJson={handleExportJson}
               onImportJson={handleImportJson}
               onRequestClearAll={() => setConfirmState({type: 'clearAll'})}
+              googleUser={googleUser}
+              onToast={showToast}
             />
           )}
         </div>

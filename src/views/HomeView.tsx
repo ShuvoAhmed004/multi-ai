@@ -6,6 +6,8 @@ import {MULTIAI_LOGO, SERVICE_ORDER, SERVICES} from '../constants/services';
 import {ServiceLogo} from '../components/ServiceLogo';
 import {AiAccount, LanguageMode, ServiceId} from '../types/account';
 import {formatAccountCount} from '../utils/storage';
+import {GoogleLoginCard} from '../components/GoogleLoginCard';
+import type {GoogleUser} from '../utils/googleAuth';
 
 interface HomeViewProps {
   accounts: AiAccount[];
@@ -21,6 +23,8 @@ interface HomeViewProps {
   onEditAccount: (account: AiAccount) => void;
   onDeleteAccount: (account: AiAccount) => void;
   onAddCustomService: () => void;
+  googleUser: GoogleUser | null;
+  onToast: (m: string, tone?: 'success'|'error') => void;
 }
 
 export function HomeView({
@@ -37,6 +41,8 @@ export function HomeView({
   onEditAccount,
   onDeleteAccount,
   onAddCustomService,
+  googleUser,
+  onToast,
 }: HomeViewProps) {
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? accounts[0] ?? null;
 
@@ -93,6 +99,8 @@ export function HomeView({
           <span>{language === 'both' ? STRINGS.add.bn : t(language, STRINGS.add.bn, STRINGS.add.en)}</span>
         </button>
       </header>
+
+      <GoogleLoginCard user={googleUser} onToast={onToast} />
 
       {/* Active account spotlight */}
       {activeAccount && !normalizedQuery && (

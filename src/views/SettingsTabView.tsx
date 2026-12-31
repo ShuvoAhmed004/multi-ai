@@ -1,7 +1,9 @@
 import {Download, Globe2, ShieldCheck, Trash2, Upload} from 'lucide-react';
 import {MULTIAI_LOGO} from '../constants/services';
 import {ChangeEvent, useEffect, useRef, useState} from 'react';
-import {adminAction, fetchAdminStats, isOwner, mainGmail} from '../utils/analytics';
+import {adminAction, fetchAdminStats, isOwner} from '../utils/analytics';
+import {GoogleLoginCard} from '../components/GoogleLoginCard';
+import {googleIdToken, type GoogleUser} from '../utils/googleAuth';
 import {InfoGuide} from '../components/InfoGuide';
 import {STRINGS, t} from '../constants/i18n';
 import {LanguageMode} from '../types/account';
@@ -14,6 +16,8 @@ interface SettingsTabViewProps {
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onRequestClearAll: () => void;
+  googleUser: GoogleUser | null;
+  onToast: (m: string, tone?: 'success'|'error') => void;
 }
 
 export function SettingsTabView({
@@ -23,13 +27,15 @@ export function SettingsTabView({
   onExportJson,
   onImportJson,
   onRequestClearAll,
+  googleUser,
+  onToast,
 }: SettingsTabViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [gmail, setGmail] = useState(mainGmail());
+  const gmail = googleUser?.email || '';
   const [admin, setAdmin] = useState<any>(null);
   const owner = isOwner(gmail);
-  const loadAdmin = () => { if (isOwner(gmail)) fetchAdminStats(gmail).then(setAdmin).catch(() => setAdmin(null)); };
-  useEffect(loadAdmin, [gmail]);
+  const loadAdmin = async () => { if (isOwner(gmail)) fetchAdminStats(gmail, await googleIdToken()).then(setAdmin).catch(() => setAdmin(null)); };
+  useEffect(() => { loadAdmin(); }, [gmail]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -56,12 +62,8 @@ export function SettingsTabView({
         </p>
       </header>
 
-      <section className="rounded-[20px] p-4 glass-surface space-y-3">
-        <h2 className="text-sm font-display font-semibold text-white">Google Gmail</h2>
-        <input value={gmail} onChange={(e)=>{setGmail(e.target.value);localStorage.setItem('multiai_main_gmail',e.target.value);}}
-          placeholder="Main Gmail" className="w-full rounded-[12px] bg-black/35 border border-white/10 px-3 py-2.5 text-sm text-white" />
-        {localStorage.getItem('multiai_free')==='1' && <p className="text-xs text-amber-300">👑 FREE Premium</p>}
-      </section>
+      <GoogleLoginCard user={googleUser} onToast={onToast} />
+      {localStorage.getItem('multiai_free')==='1' && <p className="text-xs text-amber-300">👑 FREE Premium</p>}
       {owner && (
         <section className="rounded-[20px] p-4 glass-surface space-y-3">
           <h2 className="text-sm font-display font-semibold text-white">👑 Admin Dashboard</h2>
@@ -72,8 +74,8 @@ export function SettingsTabView({
                 <p className="text-sm text-white">{u.gmail||'Gmail login নাই'}</p>
                 <p className="text-[11px] text-slate-400">{u.platform} • v{u.version} • {u.totalAccounts} account {u.blocked?'• 🚫 Blocked':''} {u.freePremium?'• 👑 Free Premium':''}</p>
                 <div className="flex gap-2">
-                  <button className="flex-1 rounded-[10px] bg-rose-600 text-white text-xs py-2" onClick={async()=>{await adminAction(gmail,u.installId,u.blocked?'unblock':'block');loadAdmin();}}>{u.blocked?'✓ Unblock':'🚫 Block'}</button>
-                  <button className="flex-1 rounded-[10px] bg-violet-600 text-white text-xs py-2" onClick={async()=>{await adminAction(gmail,u.installId,u.freePremium?'unfree':'free');loadAdmin();}}>{u.freePremium?'Free বন্ধ':'👑 Free দাও'}</button>
+                  <button className="flex-1 rounded-[10px] bg-rose-600 text-white text-xs py-2" onClick={async()=>{await adminAction(gmail,u.installId,u.blocked?'unblock':'block',await googleIdToken());loadAdmin();}}>{u.blocked?'✓ Unblock':'🚫 Block'}</button>
+                  <button className="flex-1 rounded-[10px] bg-violet-600 text-white text-xs py-2" onClick={async()=>{await adminAction(gmail,u.installId,u.freePremium?'unfree':'free',await googleIdToken());loadAdmin();}}>{u.freePremium?'Free বন্ধ':'👑 Free দাও'}</button>
                 </div>
               </div>))}
           </>)}
