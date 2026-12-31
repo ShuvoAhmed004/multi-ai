@@ -1,8 +1,9 @@
-import {Check, Copy, ExternalLink, Pencil, Trash2} from 'lucide-react';
+import {Check, Copy, ExternalLink, LogOut, Pencil} from 'lucide-react';
 import {STRINGS, t} from '../constants/i18n';
 import {SERVICES} from '../constants/services';
+import {ServiceLogo} from './ServiceLogo';
 import {AiAccount, LanguageMode} from '../types/account';
-import {formatRelativeTime, getAccountLaunchUrl, getInitials} from '../utils/storage';
+import {formatRelativeTime, getAccountLaunchUrl} from '../utils/storage';
 
 interface AccountCardProps {
   account: AiAccount;
@@ -39,13 +40,8 @@ export function AccountCard({
       }`}
     >
       <div className="flex items-start gap-3">
-        <button
-          type="button"
-          onClick={() => onSwitch(account)}
-          aria-label={`${t(language, STRINGS.switchHere.bn, STRINGS.switchHere.en)}: ${account.name}`}
-          className={`w-11 h-11 rounded-[14px] bg-gradient-to-br ${svc.avatarBg} text-white font-display font-bold text-sm flex items-center justify-center shrink-0 shadow-md shadow-black/30 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
-        >
-          {getInitials(account.name)}
+        <button type="button" onClick={() => onOpen(account)} aria-label={`Open ${account.name}`} className="shrink-0 active:scale-95 transition-transform">
+          <ServiceLogo svc={svc} />
         </button>
 
         <div className="min-w-0 flex-1">
@@ -67,14 +63,6 @@ export function AccountCard({
                 {showServiceName && (
                   <>
                     <span className="font-medium text-slate-200">{svc.name}</span>
-                    <span aria-hidden="true">·</span>
-                  </>
-                )}
-                {account.isDemo && (
-                  <>
-                    <span className="text-violet-300 font-medium">
-                      {t(language, STRINGS.demoLabel.bn, STRINGS.demoLabel.en)}
-                    </span>
                     <span aria-hidden="true">·</span>
                   </>
                 )}
@@ -141,9 +129,9 @@ export function AccountCard({
           onClick={() => onDelete(account)}
           aria-label={t(language, STRINGS.delete.bn, STRINGS.delete.en)}
           title={t(language, STRINGS.delete.bn, STRINGS.delete.en)}
-          className="min-w-[42px] min-h-[42px] rounded-[13px] bg-white/[0.05] hover:bg-rose-500/20 border border-white/8 hover:border-rose-400/30 text-slate-300 hover:text-rose-300 flex items-center justify-center shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          className="min-h-[42px] px-2.5 gap-1 rounded-[13px] bg-white/[0.05] hover:bg-rose-500/20 border border-white/8 hover:border-rose-400/30 text-slate-300 hover:text-rose-300 flex items-center justify-center shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
         >
-          <Trash2 className="w-4 h-4" />
+          <LogOut className="w-4 h-4" /><span className="text-[11px] font-semibold">Logout</span>
         </button>
       </div>
     </article>

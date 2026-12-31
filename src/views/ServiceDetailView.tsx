@@ -3,6 +3,7 @@ import {AccountCard} from '../components/AccountCard';
 import {InfoGuide} from '../components/InfoGuide';
 import {STRINGS, t} from '../constants/i18n';
 import {SERVICES} from '../constants/services';
+import {ServiceLogo} from '../components/ServiceLogo';
 import {AiAccount, LanguageMode, ServiceId} from '../types/account';
 import {formatAccountCount} from '../utils/storage';
 
@@ -75,11 +76,7 @@ export function ServiceDetailView({
         />
         <div className="relative flex items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
-            <span
-              className={`w-13 h-13 rounded-[16px] bg-gradient-to-br ${svc.avatarBg} text-white font-display font-bold text-2xl flex items-center justify-center shrink-0 shadow-lg shadow-black/35`}
-            >
-              {svc.letter}
-            </span>
+            <ServiceLogo svc={svc} className="w-[52px] h-[52px] rounded-[16px]" />
             <div className="min-w-0">
               <h1 className="text-xl font-display font-bold text-white leading-tight truncate">
                 {svc.name}
@@ -123,11 +120,7 @@ export function ServiceDetailView({
         </section>
       ) : (
         <section className="rounded-[20px] glass-surface p-7 text-center space-y-3">
-          <div
-            className={`mx-auto w-12 h-12 rounded-[16px] bg-gradient-to-br ${svc.avatarBg} opacity-80 flex items-center justify-center text-white font-display font-bold text-xl`}
-          >
-            {svc.letter}
-          </div>
+          <div className="flex justify-center"><ServiceLogo svc={svc} className="w-12 h-12 rounded-[16px]" /></div>
           <div>
             <h2 className="text-base font-display font-semibold text-white">
               {t(language, STRINGS.emptyServiceTitle.bn, STRINGS.emptyServiceTitle.en)}

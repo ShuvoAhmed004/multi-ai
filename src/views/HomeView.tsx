@@ -2,9 +2,10 @@ import {Check, ChevronRight, ExternalLink, Plus, Search, X} from 'lucide-react';
 import {AccountCard} from '../components/AccountCard';
 import {InfoGuide} from '../components/InfoGuide';
 import {STRINGS, t} from '../constants/i18n';
-import {SERVICE_ORDER, SERVICES} from '../constants/services';
+import {MULTIAI_LOGO, SERVICE_ORDER, SERVICES} from '../constants/services';
+import {ServiceLogo} from '../components/ServiceLogo';
 import {AiAccount, LanguageMode, ServiceId} from '../types/account';
-import {formatAccountCount, getInitials} from '../utils/storage';
+import {formatAccountCount} from '../utils/storage';
 
 interface HomeViewProps {
   accounts: AiAccount[];
@@ -19,6 +20,7 @@ interface HomeViewProps {
   onCopyAccount: (account: AiAccount) => void;
   onEditAccount: (account: AiAccount) => void;
   onDeleteAccount: (account: AiAccount) => void;
+  onAddCustomService: () => void;
 }
 
 export function HomeView({
@@ -34,6 +36,7 @@ export function HomeView({
   onCopyAccount,
   onEditAccount,
   onDeleteAccount,
+  onAddCustomService,
 }: HomeViewProps) {
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? accounts[0] ?? null;
 
@@ -66,11 +69,9 @@ export function HomeView({
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[12px] bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center text-white font-display font-bold text-base shadow-lg shadow-violet-900/35 shrink-0">
-              M
-            </div>
+            <img src={MULTIAI_LOGO} alt="Multi AI" className="w-9 h-9 rounded-[12px] object-cover shadow-lg shadow-violet-900/35 shrink-0" />
             <div className="min-w-0">
-              <h1 className="text-[22px] leading-tight font-display font-bold tracking-tight text-white truncate">
+              <h1 className="text-[20px] leading-tight font-display font-bold tracking-tight text-white truncate">
                 Multi AI
               </h1>
               <p className="text-xs text-slate-400 tabular-nums truncate">
@@ -101,11 +102,7 @@ export function HomeView({
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-11 h-11 rounded-[14px] bg-gradient-to-br ${SERVICES[activeAccount.service].avatarBg} flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-md shadow-black/30`}
-              >
-                {getInitials(activeAccount.name)}
-              </div>
+              <ServiceLogo svc={SERVICES[activeAccount.service]} />
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300">
                   <Check className="w-3.5 h-3.5" />
@@ -201,6 +198,13 @@ export function HomeView({
         </section>
       ) : (
         <>
+          {accounts.length === 0 && (
+            <section className="rounded-[20px] glass-surface p-5 text-center space-y-2">
+              <img src={MULTIAI_LOGO} alt="Multi AI" className="mx-auto w-12 h-12 rounded-[14px] object-cover" />
+              <p className="text-sm font-semibold text-white">কোনো account নাই / No accounts yet</p>
+              <p className="text-xs text-slate-400 leading-relaxed">নিচে Muse, ChatGPT, Claude বা Gemini-তে click করে Add Account করো। এক service-এ অনেক account রাখা যাবে।</p>
+            </section>
+          )}
           {/* Quick Switch horizontal bar */}
           {recentAccounts.length > 0 && (
             <section aria-label={t(language, STRINGS.quickSwitch.bn, STRINGS.quickSwitch.en)} className="space-y-2.5">
@@ -227,11 +231,7 @@ export function HomeView({
                           : 'glass-surface text-slate-200 hover:border-white/15'
                       }`}
                     >
-                      <span
-                        className={`w-8 h-8 rounded-[10px] bg-gradient-to-br ${svc.avatarBg} text-white text-xs font-display font-bold flex items-center justify-center shrink-0`}
-                      >
-                        {getInitials(acc.name)}
-                      </span>
+                      <ServiceLogo svc={svc} className="w-8 h-8 rounded-[10px]" />
                       <span className="min-w-0 max-w-[116px]">
                         <span className="block text-xs font-semibold truncate">{acc.name}</span>
                         <span className="block text-[10.5px] text-slate-400 truncate">
@@ -271,11 +271,7 @@ export function HomeView({
                       className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${svc.cardGlow} opacity-80`}
                     />
                     <div className="relative flex items-start justify-between">
-                      <span
-                        className={`w-11 h-11 rounded-[14px] bg-gradient-to-br ${svc.avatarBg} text-white font-display font-bold text-lg flex items-center justify-center shadow-lg shadow-black/30`}
-                      >
-                        {svc.letter}
-                      </span>
+                      <ServiceLogo svc={svc} />
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-all mt-1" />
                     </div>
 
@@ -296,6 +292,10 @@ export function HomeView({
             </div>
           </section>
 
+          <button type="button" onClick={onAddCustomService}
+            className="w-full min-h-[48px] rounded-[16px] border border-dashed border-white/20 text-sm font-semibold text-cyan-300 hover:bg-white/[0.05] active:scale-[0.98] transition-all">
+            ＋ Add AI / নতুন AI যোগ করো
+          </button>
           {/* Honest browser-profile info */}
           <InfoGuide language={language} compact />
         </>

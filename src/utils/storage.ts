@@ -5,13 +5,18 @@ export const STORAGE_KEYS = {
   accounts: 'amar_ai_accounts_v1',
   activeId: 'amar_ai_active_account_v1',
   lang: 'amar_ai_language_v1',
-  seeded: 'amar_ai_seeded_v1',
 } as const;
 
-const VALID_SERVICES: ServiceId[] = ['muse', 'claude', 'chatgpt', 'gemini'];
-
 export function isValidServiceId(value: unknown): value is ServiceId {
-  return typeof value === 'string' && VALID_SERVICES.includes(value as ServiceId);
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+// Old seeded demo/test accounts must never come back.
+export function isDemoAccount(a: {id?: unknown; isDemo?: unknown; emailLabel?: unknown}): boolean {
+  if (a.isDemo) return true;
+  if (typeof a.id === 'string' && a.id.startsWith('demo-')) return true;
+  if (typeof a.emailLabel === 'string' && /@(example\.|company\.example|university\.edu)/i.test(a.emailLabel)) return true;
+  return false;
 }
 
 export function sanitizeUrl(raw?: string): string | undefined {
@@ -41,7 +46,7 @@ export function sanitizeUrl(raw?: string): string | undefined {
 }
 
 export function getAccountLaunchUrl(account: AiAccount): string {
-  return sanitizeUrl(account.customUrl) ?? SERVICES[account.service].defaultUrl;
+  return sanitizeUrl(account.customUrl) ?? SERVICES[account.service]?.defaultUrl ?? 'https://muse.ai';
 }
 
 export function loadAccounts(): AiAccount[] | null {
@@ -52,6 +57,7 @@ export function loadAccounts(): AiAccount[] | null {
     if (!Array.isArray(parsed)) return null;
     return parsed
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .filter((item) => !isDemoAccount(item))
       .filter((item) => isValidServiceId(item.service) && typeof item.name === 'string' && item.name.trim().length > 0)
       .map((item) => ({
         id: typeof item.id === 'string' && item.id.trim() ? item.id : crypto.randomUUID(),
@@ -62,7 +68,7 @@ export function loadAccounts(): AiAccount[] | null {
         customUrl: sanitizeUrl(typeof item.customUrl === 'string' ? item.customUrl : undefined),
         createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
         lastOpenedAt: typeof item.lastOpenedAt === 'string' ? item.lastOpenedAt : undefined,
-        isDemo: Boolean(item.isDemo),
+        isDemo: false,
       }));
   } catch {
     return null;
@@ -152,6 +158,7 @@ export function parseImportedAccounts(rawJson: string): {accounts: AiAccount[]; 
     for (const item of list) {
       if (!item || typeof item !== 'object') continue;
       const rec = item as Record<string, unknown>;
+      if (isDemoAccount(rec as any)) continue;
       if (!isValidServiceId(rec.service) || typeof rec.name !== 'string' || !rec.name.trim()) continue;
       sanitized.push({
         id: typeof rec.id === 'string' && rec.id.trim() ? rec.id : `imp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -162,7 +169,7 @@ export function parseImportedAccounts(rawJson: string): {accounts: AiAccount[]; 
         customUrl: sanitizeUrl(typeof rec.customUrl === 'string' ? rec.customUrl : undefined),
         createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : new Date().toISOString(),
         lastOpenedAt: typeof rec.lastOpenedAt === 'string' ? rec.lastOpenedAt : undefined,
-        isDemo: Boolean(rec.isDemo),
+        isDemo: false,
       });
     }
 

@@ -33,3 +33,21 @@ export async function adminAction(ownerGmail: string, installId: string, action:
   });
   return r.ok;
 }
+
+// Cloud backup (same backend/shape as Android app): account labels only, no password/session.
+export interface BackupAccount { id: string; name: string; email: string; service: string; slot: number; }
+export async function syncBackup(
+  gmail: string,
+  accounts: BackupAccount[],
+  deleted: string[],
+  customs: unknown[],
+): Promise<{accounts: BackupAccount[]; deleted: string[]; customs: any[]} | null> {
+  try {
+    const r = await fetch(ANALYTICS_BASE + "/api/multiai/backup", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gmail: gmail.toLowerCase(), accounts, deleted, customs }),
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}

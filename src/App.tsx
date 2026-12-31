@@ -5,7 +5,7 @@ import {BottomNav} from './components/BottomNav';
 import {ConfirmDialog} from './components/ConfirmDialog';
 import {Toast} from './components/Toast';
 import {STRINGS, t} from './constants/i18n';
-import {createDemoAccounts, SERVICES} from './constants/services';
+import {loadCustomServices, saveCustomService, SERVICES} from './constants/services';
 import {AiAccount, LanguageMode, NavTab, ServiceId} from './types/account';
 import {
   buildExportPayload,
@@ -17,33 +17,22 @@ import {
   saveAccounts,
   saveActiveId,
   saveLanguageMode,
-  STORAGE_KEYS,
+  sanitizeUrl,
 } from './utils/storage';
 import {HomeView} from './views/HomeView';
-import {isOwner, mainGmail, pingAnalytics} from './utils/analytics';
+import {isOwner, mainGmail, pingAnalytics, syncBackup} from './utils/analytics';
 import {SearchTabView} from './views/SearchTabView';
 import {ServiceDetailView} from './views/ServiceDetailView';
 import {SettingsTabView} from './views/SettingsTabView';
 import {ServicesTabView} from './views/ServicesTabView';
 
 function getInitialAccounts(): AiAccount[] {
-  const stored = loadAccounts();
-  if (stored !== null) return stored;
-  try {
-    const alreadySeeded = localStorage.getItem(STORAGE_KEYS.seeded);
-    if (alreadySeeded === '1') return [];
-    const demo = createDemoAccounts();
-    localStorage.setItem(STORAGE_KEYS.seeded, '1');
-    saveAccounts(demo);
-    return demo;
-  } catch {
-    return createDemoAccounts();
-  }
+  // Fresh user starts empty. Old demo/test accounts are filtered in loadAccounts.
+  return loadAccounts() ?? [];
 }
 
 type ConfirmState =
   | {type: 'delete'; account: AiAccount}
-  | {type: 'clearDemo'}
   | {type: 'clearAll'}
   | null;
 
@@ -63,6 +52,10 @@ export default function App() {
   const [modalService, setModalService] = useState<ServiceId>('muse');
   const [editingAccount, setEditingAccount] = useState<AiAccount | null>(null);
 
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customUrlInput, setCustomUrlInput] = useState('');
+  const [, setCustomVersion] = useState(0);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
   const [toast, setToast] = useState<{message: string; tone: 'success' | 'error'} | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -112,6 +105,36 @@ export default function App() {
   useEffect(() => {
     saveLanguageMode(language);
   }, [language]);
+
+  // Cloud backup: when Main Gmail is set, sync labels and restore missing ones.
+  const backupTimer = useRef<number | null>(null);
+  useEffect(() => {
+    const gmail = mainGmail();
+    if (!gmail.includes('@')) return;
+    if (backupTimer.current) window.clearTimeout(backupTimer.current);
+    backupTimer.current = window.setTimeout(async () => {
+      let deleted: string[] = [];
+      try { deleted = JSON.parse(localStorage.getItem('multiai_deleted_ids') || '[]'); } catch {}
+      const res = await syncBackup(
+        gmail,
+        accounts.map((a, i) => ({id: a.id, name: a.name, email: a.emailLabel || '', service: a.service, slot: i})),
+        deleted,
+        loadCustomServices(),
+      );
+      if (!res) return;
+      (res.customs || []).forEach((c: any) => { if (c && c.id && c.name && c.url) saveCustomService(c); });
+      const deletedSet = new Set([...(res.deleted || []), ...deleted]);
+      setAccounts((prev) => {
+        const ids = new Set(prev.map((a) => a.id));
+        const restored: AiAccount[] = (res.accounts || [])
+          .filter((a) => a.id && a.name && a.service && !ids.has(a.id) && !deletedSet.has(a.id) && !String(a.id).startsWith('demo-'))
+          .map((a) => ({id: a.id, service: a.service, name: a.name, emailLabel: a.email || undefined, createdAt: new Date().toISOString(), isDemo: false}));
+        const kept = prev.filter((a) => !deletedSet.has(a.id));
+        return restored.length || kept.length !== prev.length ? [...kept, ...restored] : prev;
+      });
+      setCustomVersion((v) => v + 1);
+    }, 800);
+  }, [accounts]);
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);
@@ -241,11 +264,12 @@ export default function App() {
     if (!confirmState) return;
     if (confirmState.type === 'delete') {
       const idToDelete = confirmState.account.id;
+      try {
+        const del = JSON.parse(localStorage.getItem('multiai_deleted_ids') || '[]');
+        localStorage.setItem('multiai_deleted_ids', JSON.stringify([...new Set([...del, idToDelete])].slice(-500)));
+      } catch {}
       setAccounts((prev) => prev.filter((a) => a.id !== idToDelete));
       showToast(t(language, 'অ্যাকাউন্ট মুছে ফেলা হয়েছে', 'Account deleted'));
-    } else if (confirmState.type === 'clearDemo') {
-      setAccounts((prev) => prev.filter((a) => !a.isDemo));
-      showToast(t(language, 'ডেমো ডেটা মুছে ফেলা হয়েছে', 'Demo data cleared'));
     } else if (confirmState.type === 'clearAll') {
       setAccounts([]);
       setActiveAccountId(null);
@@ -255,14 +279,19 @@ export default function App() {
     setConfirmState(null);
   };
 
-  const handleRestoreDemo = () => {
-    const demo = createDemoAccounts();
-    setAccounts((prev) => {
-      const existingIds = new Set(prev.map((a) => a.id));
-      const toAdd = demo.filter((d) => !existingIds.has(d.id));
-      return [...prev, ...toAdd];
-    });
-    showToast(t(language, 'ডেমো ডেটা ফিরিয়ে আনা হয়েছে', 'Demo accounts restored'));
+  const handleAddCustomService = () => {
+    const name = customName.trim();
+    const url = sanitizeUrl(customUrlInput);
+    if (!name || !url) {
+      showToast(t(language, 'AI-এর নাম আর সঠিক link দাও', 'Enter AI name and a valid link'), 'error');
+      return;
+    }
+    const id = 'custom-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
+    saveCustomService({id, name, url, letter: name.slice(0, 1).toUpperCase()});
+    setCustomVersion((v) => v + 1);
+    setCustomOpen(false); setCustomName(''); setCustomUrlInput('');
+    setSelectedService(id);
+    showToast(t(language, 'নতুন AI যোগ হয়েছে — এখন Add Account করো', 'AI added — now Add Account'));
   };
 
   const handleExportJson = () => {
@@ -307,7 +336,6 @@ export default function App() {
     }
   };
 
-  const demoCount = accounts.filter((a) => a.isDemo).length;
   const showFab = selectedService !== null || activeTab === 'home' || activeTab === 'services';
 
   if (blocked) return (<div className="min-h-screen flex items-center justify-center bg-[#07080D] text-center p-6">
@@ -361,6 +389,7 @@ export default function App() {
               onCopyAccount={handleCopyAccount}
               onEditAccount={handleOpenEditModal}
               onDeleteAccount={(acc) => setConfirmState({type: 'delete', account: acc})}
+              onAddCustomService={() => setCustomOpen(true)}
             />
           ) : activeTab === 'services' ? (
             <ServicesTabView
@@ -369,6 +398,7 @@ export default function App() {
               onOpenService={handleOpenService}
               onAddAccount={(svc) => handleOpenAddModal(svc)}
               onCopyUrl={handleCopyText}
+              onAddCustomService={() => setCustomOpen(true)}
             />
           ) : activeTab === 'search' ? (
             <SearchTabView
@@ -387,12 +417,9 @@ export default function App() {
             <SettingsTabView
               language={language}
               totalAccounts={accounts.length}
-              demoCount={demoCount}
               onLanguageChange={setLanguage}
               onExportJson={handleExportJson}
               onImportJson={handleImportJson}
-              onRequestClearDemo={() => setConfirmState({type: 'clearDemo'})}
-              onRestoreDemo={handleRestoreDemo}
               onRequestClearAll={() => setConfirmState({type: 'clearAll'})}
             />
           )}
@@ -438,21 +465,33 @@ export default function App() {
         title={
           confirmState?.type === 'delete'
             ? `${t(language, STRINGS.confirmDeleteTitle.bn, STRINGS.confirmDeleteTitle.en)}`
-            : confirmState?.type === 'clearDemo'
-              ? t(language, STRINGS.confirmClearDemoTitle.bn, STRINGS.confirmClearDemoTitle.en)
               : t(language, STRINGS.confirmClearAllTitle.bn, STRINGS.confirmClearAllTitle.en)
         }
         description={
           confirmState?.type === 'delete'
             ? `"${confirmState.account.name}" — ${t(language, STRINGS.confirmDeleteDesc.bn, STRINGS.confirmDeleteDesc.en)}`
-            : confirmState?.type === 'clearDemo'
-              ? t(language, STRINGS.confirmClearDemoDesc.bn, STRINGS.confirmClearDemoDesc.en)
               : t(language, STRINGS.confirmClearAllDesc.bn, STRINGS.confirmClearAllDesc.en)
         }
         language={language}
         onConfirm={handleConfirmAction}
         onCancel={() => setConfirmState(null)}
       />
+
+      {customOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" onClick={() => setCustomOpen(false)}>
+          <div className="w-full max-w-[480px] bg-[#0E111B] border border-white/10 rounded-t-[24px] sm:rounded-[24px] p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-base font-display font-semibold text-white">＋ Add AI / নতুন AI যোগ করো</h2>
+            <input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="AI-এর নাম / AI name"
+              className="w-full rounded-[12px] bg-black/35 border border-white/10 px-3 py-2.5 text-sm text-white" />
+            <input value={customUrlInput} onChange={(e) => setCustomUrlInput(e.target.value)} placeholder="Link — যেমন: https://example-ai.com" inputMode="url"
+              className="w-full rounded-[12px] bg-black/35 border border-white/10 px-3 py-2.5 text-sm text-white" />
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setCustomOpen(false)} className="flex-1 min-h-[44px] rounded-[12px] bg-white/[0.06] text-sm text-slate-200">বাতিল / Cancel</button>
+              <button type="button" onClick={handleAddCustomService} className="flex-1 min-h-[44px] rounded-[12px] bg-gradient-to-r from-violet-500 to-cyan-500 text-sm font-semibold text-white">যোগ করো / Add</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast */}
       <Toast message={toast?.message ?? null} tone={toast?.tone} />

@@ -2,6 +2,7 @@ import {ChevronRight, Copy, ExternalLink, Plus} from 'lucide-react';
 import {InfoGuide} from '../components/InfoGuide';
 import {STRINGS, t} from '../constants/i18n';
 import {SERVICE_ORDER, SERVICES} from '../constants/services';
+import {ServiceLogo} from '../components/ServiceLogo';
 import {AiAccount, LanguageMode, ServiceId} from '../types/account';
 import {formatAccountCount} from '../utils/storage';
 
@@ -11,6 +12,7 @@ interface ServicesTabViewProps {
   onOpenService: (service: ServiceId) => void;
   onAddAccount: (service: ServiceId) => void;
   onCopyUrl: (url: string, label: string) => void;
+  onAddCustomService: () => void;
 }
 
 export function ServicesTabView({
@@ -19,6 +21,7 @@ export function ServicesTabView({
   onOpenService,
   onAddAccount,
   onCopyUrl,
+  onAddCustomService,
 }: ServicesTabViewProps) {
   return (
     <div className="px-4 pt-5 pb-36 space-y-4 animate-view">
@@ -48,11 +51,7 @@ export function ServicesTabView({
                   className="w-full flex items-center justify-between gap-3 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-[12px]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-12 h-12 rounded-[15px] bg-gradient-to-br ${svc.avatarBg} text-white font-display font-bold text-xl flex items-center justify-center shrink-0 shadow-md shadow-black/30`}
-                    >
-                      {svc.letter}
-                    </span>
+                    <ServiceLogo svc={svc} className="w-12 h-12 rounded-[15px]" />
                     <div className="min-w-0">
                       <h2 className="text-base font-display font-semibold text-white truncate">
                         {svc.name}
@@ -113,6 +112,10 @@ export function ServicesTabView({
         })}
       </div>
 
+      <button type="button" onClick={onAddCustomService}
+        className="w-full min-h-[52px] rounded-[16px] border border-dashed border-white/20 text-sm font-semibold text-cyan-300 hover:bg-white/[0.05] active:scale-[0.98] transition-all">
+        ＋ Add AI / নতুন AI যোগ করো
+      </button>
       <InfoGuide language={language} />
     </div>
   );

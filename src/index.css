@@ -8,6 +8,7 @@
 }
 
 @layer base {
+  html { font-size: 15px; }
   html,
   body {
     background-color: #05060a;

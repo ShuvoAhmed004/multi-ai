@@ -1,4 +1,4 @@
-export type ServiceId = 'muse' | 'claude' | 'chatgpt' | 'gemini';
+export type ServiceId = string; // built-in ids + custom AI ids
 
 export type LanguageMode = 'both' | 'bn' | 'en';
 
@@ -21,6 +21,7 @@ export interface ServiceConfig {
   name: string;
   bnName: string;
   letter: string;
+  logo?: string;
   defaultUrl: string;
   accentHex: string;
   accentSoft: string;

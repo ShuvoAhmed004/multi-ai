@@ -126,8 +126,8 @@ export const STRINGS = {
     en: 'Tip for separate logins',
   },
   profileTipBody: {
-    bn: 'প্রতিটি অ্যাকাউন্টে একই সাথে আলাদা লগইন রাখতে আলাদা ব্রাউজার প্রোফাইল, প্রাইভেট উইন্ডো, অথবা Android WebView ব্যবহার করুন। এই ম্যানেজার লেবেল ও লিংক সাজিয়ে রাখে যাতে এখানে লগআউট ছাড়াই দ্রুত সুইচ করতে পারেন।',
-    en: 'For truly separate active logins, use a separate browser profile, private window, or Android WebView per account. This manager keeps labels and links organized so switching here needs no logout.',
+    bn: 'Account-এ click করলে নতুন tab-এ সেই AI-এর login/chat খুলবে। Website browser-এ আলাদা আলাদা login isolate হয় না — সেটা শুধু Multi AI app-এ হয়।',
+    en: 'Clicking an account opens that AI login/chat in a new tab. A website browser cannot isolate separate logins — only the Multi AI app can.',
   },
   fieldService: {
     bn: 'AI সার্ভিস',
@@ -138,8 +138,8 @@ export const STRINGS = {
     en: 'Account Name *',
   },
   fieldNamePlaceholder: {
-    bn: 'যেমন: Ahmed Main, Work, Study',
-    en: 'e.g., Ahmed Main, Work, Study',
+    bn: 'যেমন: আমার account, Work, Study',
+    en: 'e.g., My account, Work, Study',
   },
   fieldEmail: {
     bn: 'ইমেইল লেবেল (ঐচ্ছিক)',

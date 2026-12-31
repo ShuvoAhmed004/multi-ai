@@ -1,4 +1,5 @@
-import {Download, Globe2, RotateCcw, ShieldCheck, Trash2, Upload} from 'lucide-react';
+import {Download, Globe2, ShieldCheck, Trash2, Upload} from 'lucide-react';
+import {MULTIAI_LOGO} from '../constants/services';
 import {ChangeEvent, useEffect, useRef, useState} from 'react';
 import {adminAction, fetchAdminStats, isOwner, mainGmail} from '../utils/analytics';
 import {InfoGuide} from '../components/InfoGuide';
@@ -9,24 +10,18 @@ import {formatAccountCount} from '../utils/storage';
 interface SettingsTabViewProps {
   language: LanguageMode;
   totalAccounts: number;
-  demoCount: number;
   onLanguageChange: (mode: LanguageMode) => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
-  onRequestClearDemo: () => void;
-  onRestoreDemo: () => void;
   onRequestClearAll: () => void;
 }
 
 export function SettingsTabView({
   language,
   totalAccounts,
-  demoCount,
   onLanguageChange,
   onExportJson,
   onImportJson,
-  onRequestClearDemo,
-  onRestoreDemo,
   onRequestClearAll,
 }: SettingsTabViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -164,44 +159,6 @@ export function SettingsTabView({
           </span>
         </button>
 
-        {demoCount > 0 ? (
-          <button
-            type="button"
-            onClick={onRequestClearDemo}
-            className="w-full min-h-[56px] px-3.5 py-2.5 rounded-[14px] bg-white/[0.04] hover:bg-amber-500/12 border border-white/8 hover:border-amber-400/25 flex items-center gap-3 text-left transition-colors"
-          >
-            <span className="w-9 h-9 rounded-[11px] bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0">
-              <Trash2 className="w-4 h-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-white">
-                {t(language, STRINGS.clearDemo.bn, STRINGS.clearDemo.en)} ({demoCount})
-              </span>
-              <span className="block text-[11px] text-slate-400 truncate">
-                {t(language, STRINGS.clearDemoHint.bn, STRINGS.clearDemoHint.en)}
-              </span>
-            </span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onRestoreDemo}
-            className="w-full min-h-[56px] px-3.5 py-2.5 rounded-[14px] bg-white/[0.04] hover:bg-white/[0.09] border border-white/8 flex items-center gap-3 text-left transition-colors"
-          >
-            <span className="w-9 h-9 rounded-[11px] bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
-              <RotateCcw className="w-4 h-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-white">
-                {t(language, STRINGS.restoreDemo.bn, STRINGS.restoreDemo.en)}
-              </span>
-              <span className="block text-[11px] text-slate-400 truncate">
-                Muse · Claude · ChatGPT · Gemini
-              </span>
-            </span>
-          </button>
-        )}
-
         {totalAccounts > 0 && (
           <button
             type="button"
@@ -217,9 +174,7 @@ export function SettingsTabView({
       {/* About section */}
       <section className="rounded-[20px] p-4 glass-surface space-y-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-[12px] bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center text-white font-display font-bold text-sm">
-            M
-          </div>
+          <img src={MULTIAI_LOGO} alt="Multi AI" className="w-9 h-9 rounded-[12px] object-cover" />
           <div>
             <h2 className="text-sm font-display font-semibold text-white">
               Multi AI
@@ -249,6 +204,7 @@ export function SettingsTabView({
         </p>
       </section>
 
+      <p className="text-center text-xs text-slate-400">🇧🇩 Made in Bangladesh, for the world.<br/>Developer: Ahmed Shuvo</p>
       <InfoGuide language={language} compact />
     </div>
   );

@@ -2,6 +2,7 @@ import {ShieldCheck, X} from 'lucide-react';
 import {FormEvent, useEffect, useState} from 'react';
 import {STRINGS, t} from '../constants/i18n';
 import {SERVICE_ORDER, SERVICES} from '../constants/services';
+import {ServiceLogo} from './ServiceLogo';
 import {AiAccount, LanguageMode, ServiceId} from '../types/account';
 import {sanitizeUrl} from '../utils/storage';
 
@@ -170,11 +171,7 @@ export function AccountModal({
                         : 'border-white/8 bg-white/[0.03] text-slate-300 hover:bg-white/[0.06]'
                     }`}
                   >
-                    <span
-                      className={`w-7 h-7 rounded-[9px] bg-gradient-to-br ${svc.avatarBg} text-white font-display font-bold text-xs flex items-center justify-center shrink-0`}
-                    >
-                      {svc.letter}
-                    </span>
+                    <ServiceLogo svc={svc} className="w-7 h-7 rounded-[9px]" />
                     <span className="text-sm font-medium truncate">
                       {svc.name}
                     </span>
