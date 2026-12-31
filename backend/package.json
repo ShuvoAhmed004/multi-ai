@@ -1,0 +1,1 @@
+{"name":"multiai-analytics","private":true,"type":"module","scripts":{"start":"node server.mjs"}}
