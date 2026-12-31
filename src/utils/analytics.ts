@@ -1,5 +1,5 @@
 // Multi AI web analytics + owner-only Admin. Admin UI renders ONLY for owner Gmail.
-export const ANALYTICS_BASE = "https://endearing-prosperity-production-72af8912.up.railway.app";
+export const ANALYTICS_BASE = "https://multi-ai-production-a267addb.up.railway.app";
 export const OWNER_EMAIL = "justinshuvo925@gmail.com";
 export const isOwner = (gmail?: string | null) => (gmail || "").toLowerCase() === OWNER_EMAIL;
 export const mainGmail = () => localStorage.getItem("multiai_main_gmail") || "";
@@ -12,7 +12,7 @@ export async function pingAnalytics(counts: Record<string, number>, totalAccount
   try {
     const r = await fetch(ANALYTICS_BASE + "/api/multiai/ping", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ installId: installId(), platform: "web", version: "2.5", gmail: mainGmail(), counts, totalAccounts }),
+      body: JSON.stringify({ installId: installId(), platform: "web", version: "2.6", gmail: mainGmail(), counts, totalAccounts }),
     });
     if (!r.ok) return null;
     const d = await r.json();
