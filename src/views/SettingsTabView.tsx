@@ -188,11 +188,11 @@ export function SettingsTabView({
       <section className="rounded-[20px] p-4 glass-surface space-y-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-[12px] bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center text-white font-display font-bold text-sm">
-            A
+            M
           </div>
           <div>
             <h2 className="text-sm font-display font-semibold text-white">
-              Amar AI — আমার AI
+              Multi AI
             </h2>
             <p className="text-[11px] text-slate-400">
               {t(language, STRINGS.appSubtitle.bn, STRINGS.appSubtitle.en)}

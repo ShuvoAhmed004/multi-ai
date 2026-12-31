@@ -32,7 +32,7 @@ export interface ServiceConfig {
 }
 
 export interface ExportPayload {
-  app: 'Amar AI';
+  app: 'Multi AI';
   version: number;
   exportedAt: string;
   note: string;

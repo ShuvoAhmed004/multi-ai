@@ -117,7 +117,7 @@ export function saveLanguageMode(mode: LanguageMode): void {
 
 export function buildExportPayload(accounts: AiAccount[]): ExportPayload {
   return {
-    app: 'Amar AI',
+    app: 'Multi AI',
     version: 1,
     exportedAt: new Date().toISOString(),
     note: 'Labels and launch URLs only. No passwords or API keys are stored.',
@@ -145,7 +145,7 @@ export function parseImportedAccounts(rawJson: string): {accounts: AiAccount[]; 
         : null;
 
     if (!list || !Array.isArray(list)) {
-      return {accounts: [], error: 'Invalid JSON structure. Expected an Amar AI export file.'};
+      return {accounts: [], error: 'Invalid JSON structure. Expected a Multi AI export file.'};
     }
 
     const sanitized: AiAccount[] = [];

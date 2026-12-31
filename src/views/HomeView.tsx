@@ -67,12 +67,11 @@ export function HomeView({
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-[12px] bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center text-white font-display font-bold text-base shadow-lg shadow-violet-900/35 shrink-0">
-              A
+              M
             </div>
             <div className="min-w-0">
               <h1 className="text-[22px] leading-tight font-display font-bold tracking-tight text-white truncate">
-                Amar AI
-                <span className="ml-2 text-base font-medium text-slate-400">আমার AI</span>
+                Multi AI
               </h1>
               <p className="text-xs text-slate-400 tabular-nums truncate">
                 {t(language, STRINGS.totalAccounts.bn, STRINGS.totalAccounts.en)} ·{' '}

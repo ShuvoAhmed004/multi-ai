@@ -1,5 +1,5 @@
 {
-  "name": "Amar AI",
+  "name": "Multi AI",
   "description": "Mobile-first multi-account AI manager for Muse, Claude, ChatGPT, and Gemini with Bengali and English support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

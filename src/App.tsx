@@ -264,7 +264,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `amar-ai-accounts-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `multi-ai-accounts-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

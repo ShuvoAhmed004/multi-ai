@@ -247,7 +247,7 @@ export const STRINGS = {
   },
   about: {
     bn: 'অ্যাপ সম্পর্কে',
-    en: 'About Amar AI',
+    en: 'About Multi AI',
   },
   confirmDeleteTitle: {
     bn: 'অ্যাকাউন্ট মুছবেন?',
