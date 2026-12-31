@@ -1,5 +1,6 @@
 import {Download, Globe2, RotateCcw, ShieldCheck, Trash2, Upload} from 'lucide-react';
-import {ChangeEvent, useRef} from 'react';
+import {ChangeEvent, useEffect, useRef, useState} from 'react';
+import {adminAction, fetchAdminStats, isOwner, mainGmail} from '../utils/analytics';
 import {InfoGuide} from '../components/InfoGuide';
 import {STRINGS, t} from '../constants/i18n';
 import {LanguageMode} from '../types/account';
@@ -29,6 +30,11 @@ export function SettingsTabView({
   onRequestClearAll,
 }: SettingsTabViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [gmail, setGmail] = useState(mainGmail());
+  const [admin, setAdmin] = useState<any>(null);
+  const owner = isOwner(gmail);
+  const loadAdmin = () => { if (isOwner(gmail)) fetchAdminStats(gmail).then(setAdmin).catch(() => setAdmin(null)); };
+  useEffect(loadAdmin, [gmail]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -55,6 +61,30 @@ export function SettingsTabView({
         </p>
       </header>
 
+      <section className="rounded-[20px] p-4 glass-surface space-y-3">
+        <h2 className="text-sm font-display font-semibold text-white">Google Gmail</h2>
+        <input value={gmail} onChange={(e)=>{setGmail(e.target.value);localStorage.setItem('multiai_main_gmail',e.target.value);}}
+          placeholder="Main Gmail" className="w-full rounded-[12px] bg-black/35 border border-white/10 px-3 py-2.5 text-sm text-white" />
+        {localStorage.getItem('multiai_free')==='1' && <p className="text-xs text-amber-300">👑 FREE Premium</p>}
+      </section>
+      {owner && (
+        <section className="rounded-[20px] p-4 glass-surface space-y-3">
+          <h2 className="text-sm font-display font-semibold text-white">👑 Admin Dashboard</h2>
+          {!admin ? <p className="text-xs text-amber-300">Backend এখনো live হয়নি</p> : (<>
+            <p className="text-xs text-slate-300">মোট user {admin.totalUsers} • আজ active {admin.todayActive} • App {admin.appUsers} • Web {admin.webUsers}</p>
+            {(admin.users||[]).map((u:any)=>(
+              <div key={u.installId} className="rounded-[14px] bg-white/[0.04] border border-white/8 p-3 space-y-2">
+                <p className="text-sm text-white">{u.gmail||'Gmail login নাই'}</p>
+                <p className="text-[11px] text-slate-400">{u.platform} • v{u.version} • {u.totalAccounts} account {u.blocked?'• 🚫 Blocked':''} {u.freePremium?'• 👑 Free Premium':''}</p>
+                <div className="flex gap-2">
+                  <button className="flex-1 rounded-[10px] bg-rose-600 text-white text-xs py-2" onClick={async()=>{await adminAction(gmail,u.installId,u.blocked?'unblock':'block');loadAdmin();}}>{u.blocked?'✓ Unblock':'🚫 Block'}</button>
+                  <button className="flex-1 rounded-[10px] bg-violet-600 text-white text-xs py-2" onClick={async()=>{await adminAction(gmail,u.installId,u.freePremium?'unfree':'free');loadAdmin();}}>{u.freePremium?'Free বন্ধ':'👑 Free দাও'}</button>
+                </div>
+              </div>))}
+          </>)}
+          <button className="w-full rounded-[12px] bg-cyan-600 text-white text-xs py-2.5" onClick={loadAdmin}>↻ Refresh</button>
+        </section>
+      )}
       {/* Language toggle */}
       <section className="rounded-[20px] p-4 glass-surface space-y-3">
         <div className="flex items-center gap-2.5">

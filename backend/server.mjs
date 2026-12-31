@@ -28,11 +28,14 @@ http.createServer((req, res) => {
         const id = String(b.installId || "").slice(0, 64);
         if (!id) return json(res, 400, { error: "installId required" });
         // Anonymous only: never store passwords or user Gmail.
+        const prev = db.users[id] || {};
         db.users[id] = { platform: b.platform === "web" ? "web" : "app",
+          gmail: String(b.gmail || prev.gmail || "").toLowerCase().slice(0, 120),
           version: String(b.version || "").slice(0, 16),
           counts: b.counts || {}, totalAccounts: Number(b.totalAccounts || 0),
-          firstSeen: db.users[id]?.firstSeen || Date.now(), lastSeen: Date.now() };
-        save(); json(res, 200, { ok: true });
+          blocked: !!prev.blocked, freePremium: !!prev.freePremium,
+          firstSeen: prev.firstSeen || Date.now(), lastSeen: Date.now() };
+        save(); json(res, 200, { ok: true, blocked: db.users[id].blocked, freePremium: db.users[id].freePremium });
       } catch { json(res, 400, { error: "bad json" }); }
     }); return;
   }
@@ -50,9 +53,27 @@ http.createServer((req, res) => {
       todayActive: users.filter(u => u.lastSeen >= today.getTime()).length,
       appUsers: users.filter(u => u.platform === "app").length,
       webUsers: users.filter(u => u.platform === "web").length,
-      serviceCounts });
+      serviceCounts,
+      users: Object.entries(db.users).map(([installId,u])=>({installId,...u}))
+        .sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,500) });
   }
 
+  if (req.method === "POST" && url.pathname === "/api/multiai/admin/action") {
+    const email = String(req.headers["x-owner-email"] || "").toLowerCase();
+    const auth = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    if (email !== OWNER || (TOKEN && auth !== TOKEN)) return json(res, 403, { error: "owner only" });
+    let body=""; req.on("data",c=>body+=c);
+    req.on("end",()=>{ try{
+      const b=JSON.parse(body); const id=String(b.installId||"");
+      const u=db.users[id]; if(!u) return json(res,404,{error:"user not found"});
+      if(b.action==="block") u.blocked=true;
+      else if(b.action==="unblock") u.blocked=false;
+      else if(b.action==="free") u.freePremium=true;
+      else if(b.action==="unfree") u.freePremium=false;
+      else return json(res,400,{error:"bad action"});
+      save(); json(res,200,{ok:true,user:{installId:id,...u}});
+    }catch{json(res,400,{error:"bad json"})}}); return;
+  }
   if (req.method === "POST" && url.pathname === "/api/multiai/backup") {
     let body=""; req.on("data",c=>body+=c);
     req.on("end",()=>{

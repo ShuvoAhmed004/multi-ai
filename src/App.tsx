@@ -20,6 +20,7 @@ import {
   STORAGE_KEYS,
 } from './utils/storage';
 import {HomeView} from './views/HomeView';
+import {isOwner, mainGmail, pingAnalytics} from './utils/analytics';
 import {SearchTabView} from './views/SearchTabView';
 import {ServiceDetailView} from './views/ServiceDetailView';
 import {SettingsTabView} from './views/SettingsTabView';
@@ -98,6 +99,12 @@ export default function App() {
     }
   }, [accounts, activeAccountId]);
 
+  const [blocked, setBlocked] = useState(localStorage.getItem('multiai_blocked')==='1' && !isOwner(mainGmail()));
+  useEffect(() => {
+    const counts: Record<string, number> = {};
+    accounts.forEach(a=>{counts[a.service]=(counts[a.service]||0)+1;});
+    pingAnalytics(counts, accounts.length).then(d=>{ if(d) setBlocked(!!d.blocked && !isOwner(mainGmail())); });
+  }, [accounts.length]);
   useEffect(() => {
     saveAccounts(accounts);
   }, [accounts]);
@@ -303,6 +310,9 @@ export default function App() {
   const demoCount = accounts.filter((a) => a.isDemo).length;
   const showFab = selectedService !== null || activeTab === 'home' || activeTab === 'services';
 
+  if (blocked) return (<div className="min-h-screen flex items-center justify-center bg-[#07080D] text-center p-6">
+    <div><h1 className="text-2xl font-bold text-rose-400">🚫 Account Blocked</h1>
+    <p className="text-slate-300 mt-3">Admin আপনার account block করেছেন।<br/>Your account has been blocked by Admin.</p></div></div>);
   return (
     <div className="min-h-dvh bg-[#05060A] text-slate-100 relative flex justify-center sm:py-4 overflow-x-clip">
       {/* Subtle ambient background glows visible on desktop canvas */}
